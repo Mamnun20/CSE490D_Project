@@ -1,0 +1,181 @@
+spec,inplay_min,metric,state,eff,holm
+cap10_gap120-120,48.7,possession share (in-play time),trail,6.49,0.0
+cap10_gap120-120,48.7,possession share (in-play time),lead,-6.79,0.0
+cap10_gap120-120,48.7,OP np shots / own poss,trail,3.0,1.0
+cap10_gap120-120,48.7,OP np shots / own poss,lead,-4.03,0.516
+cap10_gap120-120,48.7,OP npxG / own poss,trail,-4.4,1.0
+cap10_gap120-120,48.7,OP npxG / own poss,lead,10.92,0.44
+cap10_gap120-120,48.7,OP box entries / own poss,trail,6.86,0.519
+cap10_gap120-120,48.7,OP box entries / own poss,lead,-7.24,0.334
+cap10_gap120-120,48.7,OP final-third entries / own poss,trail,7.65,0.011
+cap10_gap120-120,48.7,OP final-third entries / own poss,lead,-11.45,0.0
+cap10_gap120-120,48.7,fouls / opp poss,trail,-0.46,1.0
+cap10_gap120-120,48.7,fouls / opp poss,lead,-3.16,0.516
+cap10_gap120-120,48.7,"def actions / opp pass, own 60% (1/PPDA)",trail,6.57,0.208
+cap10_gap120-120,48.7,"def actions / opp pass, own 60% (1/PPDA)",lead,-13.14,0.0
+cap10_gap120-120,48.7,att-third pressures / opp poss,trail,14.49,0.0
+cap10_gap120-120,48.7,att-third pressures / opp poss,lead,-9.57,0.01
+cap10_gap120-120,48.7,field tilt,trail,8.51,0.0
+cap10_gap120-120,48.7,field tilt,lead,-8.92,0.0
+cap10_gap120-120,48.7,mean x of defensive actions,trail,4.37,0.0
+cap10_gap120-120,48.7,mean x of defensive actions,lead,-3.55,0.0
+cap10_gap120-120,48.7,OP np shots / own in-play min,trail,-7.06,0.311
+cap10_gap120-120,48.7,OP np shots / own in-play min,lead,4.92,0.523
+cap10_gap120-120,48.7,OP npxG / own in-play min,trail,-14.25,0.138
+cap10_gap120-120,48.7,OP npxG / own in-play min,lead,21.99,0.021
+cap10_gap120-120,48.7,OP box entries / own in-play min,trail,-2.74,0.93
+cap10_gap120-120,48.7,OP box entries / own in-play min,lead,1.45,0.699
+cap10_gap120-120,48.7,OP final-third entries / own in-play min,trail,-1.33,0.93
+cap10_gap120-120,48.7,OP final-third entries / own in-play min,lead,-3.49,0.132
+cap10_gap120-120,48.7,fouls / opp in-play min,trail,7.43,0.182
+cap10_gap120-120,48.7,fouls / opp in-play min,lead,-13.27,0.0
+cap10_gap120-120,48.7,set-piece box entries / own poss,trail,6.35,0.773
+cap10_gap120-120,48.7,set-piece box entries / own poss,lead,-30.81,0.0
+cap10_gap120-120,48.7,set-piece final-third entries / own poss,trail,10.52,0.182
+cap10_gap120-120,48.7,set-piece final-third entries / own poss,lead,-15.66,0.013
+cap10_gap120-120,48.7,in-play share of clock time,trail,1.21,0.039
+cap10_gap120-120,48.7,in-play share of clock time,lead,1.07,0.054
+cap5_gap120-120,47.4,possession share (in-play time),trail,6.6,0.0
+cap5_gap120-120,47.4,possession share (in-play time),lead,-6.91,0.0
+cap5_gap120-120,47.4,OP np shots / own poss,trail,3.0,1.0
+cap5_gap120-120,47.4,OP np shots / own poss,lead,-4.03,0.516
+cap5_gap120-120,47.4,OP npxG / own poss,trail,-4.4,1.0
+cap5_gap120-120,47.4,OP npxG / own poss,lead,10.92,0.44
+cap5_gap120-120,47.4,OP box entries / own poss,trail,6.86,0.519
+cap5_gap120-120,47.4,OP box entries / own poss,lead,-7.24,0.334
+cap5_gap120-120,47.4,OP final-third entries / own poss,trail,7.65,0.011
+cap5_gap120-120,47.4,OP final-third entries / own poss,lead,-11.45,0.0
+cap5_gap120-120,47.4,fouls / opp poss,trail,-0.46,1.0
+cap5_gap120-120,47.4,fouls / opp poss,lead,-3.16,0.516
+cap5_gap120-120,47.4,"def actions / opp pass, own 60% (1/PPDA)",trail,6.57,0.208
+cap5_gap120-120,47.4,"def actions / opp pass, own 60% (1/PPDA)",lead,-13.14,0.0
+cap5_gap120-120,47.4,att-third pressures / opp poss,trail,14.49,0.0
+cap5_gap120-120,47.4,att-third pressures / opp poss,lead,-9.57,0.01
+cap5_gap120-120,47.4,field tilt,trail,8.51,0.0
+cap5_gap120-120,47.4,field tilt,lead,-8.92,0.0
+cap5_gap120-120,47.4,mean x of defensive actions,trail,4.37,0.0
+cap5_gap120-120,47.4,mean x of defensive actions,lead,-3.55,0.0
+cap5_gap120-120,47.4,OP np shots / own in-play min,trail,-7.38,0.264
+cap5_gap120-120,47.4,OP np shots / own in-play min,lead,5.13,0.486
+cap5_gap120-120,47.4,OP npxG / own in-play min,trail,-14.58,0.121
+cap5_gap120-120,47.4,OP npxG / own in-play min,lead,22.25,0.02
+cap5_gap120-120,47.4,OP box entries / own in-play min,trail,-3.04,0.773
+cap5_gap120-120,47.4,OP box entries / own in-play min,lead,1.64,0.663
+cap5_gap120-120,47.4,OP final-third entries / own in-play min,trail,-1.62,0.773
+cap5_gap120-120,47.4,OP final-third entries / own in-play min,lead,-3.31,0.167
+cap5_gap120-120,47.4,fouls / opp in-play min,trail,7.66,0.167
+cap5_gap120-120,47.4,fouls / opp in-play min,lead,-13.58,0.0
+cap5_gap120-120,47.4,set-piece box entries / own poss,trail,6.35,0.773
+cap5_gap120-120,47.4,set-piece box entries / own poss,lead,-30.81,0.0
+cap5_gap120-120,47.4,set-piece final-third entries / own poss,trail,10.52,0.167
+cap5_gap120-120,47.4,set-piece final-third entries / own poss,lead,-15.66,0.013
+cap5_gap120-120,47.4,in-play share of clock time,trail,1.21,0.029
+cap5_gap120-120,47.4,in-play share of clock time,lead,1.08,0.041
+cap20_gap120-120,49.3,possession share (in-play time),trail,6.33,0.0
+cap20_gap120-120,49.3,possession share (in-play time),lead,-6.63,0.0
+cap20_gap120-120,49.3,OP np shots / own poss,trail,3.0,1.0
+cap20_gap120-120,49.3,OP np shots / own poss,lead,-4.03,0.516
+cap20_gap120-120,49.3,OP npxG / own poss,trail,-4.4,1.0
+cap20_gap120-120,49.3,OP npxG / own poss,lead,10.92,0.44
+cap20_gap120-120,49.3,OP box entries / own poss,trail,6.86,0.519
+cap20_gap120-120,49.3,OP box entries / own poss,lead,-7.24,0.334
+cap20_gap120-120,49.3,OP final-third entries / own poss,trail,7.65,0.011
+cap20_gap120-120,49.3,OP final-third entries / own poss,lead,-11.45,0.0
+cap20_gap120-120,49.3,fouls / opp poss,trail,-0.46,1.0
+cap20_gap120-120,49.3,fouls / opp poss,lead,-3.16,0.516
+cap20_gap120-120,49.3,"def actions / opp pass, own 60% (1/PPDA)",trail,6.57,0.208
+cap20_gap120-120,49.3,"def actions / opp pass, own 60% (1/PPDA)",lead,-13.14,0.0
+cap20_gap120-120,49.3,att-third pressures / opp poss,trail,14.49,0.0
+cap20_gap120-120,49.3,att-third pressures / opp poss,lead,-9.57,0.01
+cap20_gap120-120,49.3,field tilt,trail,8.51,0.0
+cap20_gap120-120,49.3,field tilt,lead,-8.92,0.0
+cap20_gap120-120,49.3,mean x of defensive actions,trail,4.37,0.0
+cap20_gap120-120,49.3,mean x of defensive actions,lead,-3.55,0.0
+cap20_gap120-120,49.3,OP np shots / own in-play min,trail,-6.74,0.367
+cap20_gap120-120,49.3,OP np shots / own in-play min,lead,4.54,0.597
+cap20_gap120-120,49.3,OP npxG / own in-play min,trail,-13.93,0.157
+cap20_gap120-120,49.3,OP npxG / own in-play min,lead,21.56,0.025
+cap20_gap120-120,49.3,OP box entries / own in-play min,trail,-2.44,1.0
+cap20_gap120-120,49.3,OP box entries / own in-play min,lead,1.1,0.768
+cap20_gap120-120,49.3,OP final-third entries / own in-play min,trail,-1.04,1.0
+cap20_gap120-120,49.3,OP final-third entries / own in-play min,lead,-3.81,0.085
+cap20_gap120-120,49.3,fouls / opp in-play min,trail,7.07,0.208
+cap20_gap120-120,49.3,fouls / opp in-play min,lead,-12.95,0.0
+cap20_gap120-120,49.3,set-piece box entries / own poss,trail,6.35,0.773
+cap20_gap120-120,49.3,set-piece box entries / own poss,lead,-30.81,0.0
+cap20_gap120-120,49.3,set-piece final-third entries / own poss,trail,10.52,0.182
+cap20_gap120-120,49.3,set-piece final-third entries / own poss,lead,-15.66,0.013
+cap20_gap120-120,49.3,in-play share of clock time,trail,1.22,0.042
+cap20_gap120-120,49.3,in-play share of clock time,lead,1.09,0.055
+cap10_gap0-120,51.6,possession share (in-play time),trail,6.51,0.0
+cap10_gap0-120,51.6,possession share (in-play time),lead,-6.81,0.0
+cap10_gap0-120,51.6,OP np shots / own poss,trail,2.3,1.0
+cap10_gap0-120,51.6,OP np shots / own poss,lead,-4.96,0.72
+cap10_gap0-120,51.6,OP npxG / own poss,trail,-2.99,1.0
+cap10_gap0-120,51.6,OP npxG / own poss,lead,10.12,0.644
+cap10_gap0-120,51.6,OP box entries / own poss,trail,6.15,0.571
+cap10_gap0-120,51.6,OP box entries / own poss,lead,-4.71,0.72
+cap10_gap0-120,51.6,OP final-third entries / own poss,trail,7.88,0.005
+cap10_gap0-120,51.6,OP final-third entries / own poss,lead,-11.25,0.0
+cap10_gap0-120,51.6,fouls / opp poss,trail,-0.65,1.0
+cap10_gap0-120,51.6,fouls / opp poss,lead,-1.5,0.72
+cap10_gap0-120,51.6,"def actions / opp pass, own 60% (1/PPDA)",trail,6.3,0.236
+cap10_gap0-120,51.6,"def actions / opp pass, own 60% (1/PPDA)",lead,-13.14,0.0
+cap10_gap0-120,51.6,att-third pressures / opp poss,trail,15.04,0.0
+cap10_gap0-120,51.6,att-third pressures / opp poss,lead,-10.06,0.005
+cap10_gap0-120,51.6,field tilt,trail,8.48,0.0
+cap10_gap0-120,51.6,field tilt,lead,-8.92,0.0
+cap10_gap0-120,51.6,mean x of defensive actions,trail,4.51,0.0
+cap10_gap0-120,51.6,mean x of defensive actions,lead,-3.57,0.0
+cap10_gap0-120,51.6,OP np shots / own in-play min,trail,-7.71,0.19
+cap10_gap0-120,51.6,OP np shots / own in-play min,lead,3.83,0.548
+cap10_gap0-120,51.6,OP npxG / own in-play min,trail,-12.72,0.188
+cap10_gap0-120,51.6,OP npxG / own in-play min,lead,21.09,0.021
+cap10_gap0-120,51.6,OP box entries / own in-play min,trail,-3.72,0.678
+cap10_gap0-120,51.6,OP box entries / own in-play min,lead,3.95,0.548
+cap10_gap0-120,51.6,OP final-third entries / own in-play min,trail,-1.22,0.678
+cap10_gap0-120,51.6,OP final-third entries / own in-play min,lead,-3.32,0.133
+cap10_gap0-120,51.6,fouls / opp in-play min,trail,7.12,0.188
+cap10_gap0-120,51.6,fouls / opp in-play min,lead,-11.6,0.001
+cap10_gap0-120,51.6,set-piece box entries / own poss,trail,6.46,0.678
+cap10_gap0-120,51.6,set-piece box entries / own poss,lead,-29.04,0.0
+cap10_gap0-120,51.6,set-piece final-third entries / own poss,trail,11.96,0.094
+cap10_gap0-120,51.6,set-piece final-third entries / own poss,lead,-14.91,0.016
+cap10_gap0-120,51.6,in-play share of clock time,trail,1.23,0.024
+cap10_gap0-120,51.6,in-play share of clock time,lead,1.1,0.038
+cap10_gap0-0,53.5,possession share (in-play time),trail,7.15,0.0
+cap10_gap0-0,53.5,possession share (in-play time),lead,-7.45,0.0
+cap10_gap0-0,53.5,OP np shots / own poss,trail,1.05,1.0
+cap10_gap0-0,53.5,OP np shots / own poss,lead,-1.68,0.677
+cap10_gap0-0,53.5,OP npxG / own poss,trail,-2.83,1.0
+cap10_gap0-0,53.5,OP npxG / own poss,lead,17.18,0.071
+cap10_gap0-0,53.5,OP box entries / own poss,trail,4.56,1.0
+cap10_gap0-0,53.5,OP box entries / own poss,lead,-4.45,0.494
+cap10_gap0-0,53.5,OP final-third entries / own poss,trail,6.96,0.017
+cap10_gap0-0,53.5,OP final-third entries / own poss,lead,-11.35,0.0
+cap10_gap0-0,53.5,fouls / opp poss,trail,-0.9,1.0
+cap10_gap0-0,53.5,fouls / opp poss,lead,-4.21,0.319
+cap10_gap0-0,53.5,"def actions / opp pass, own 60% (1/PPDA)",trail,7.4,0.087
+cap10_gap0-0,53.5,"def actions / opp pass, own 60% (1/PPDA)",lead,-15.07,0.0
+cap10_gap0-0,53.5,att-third pressures / opp poss,trail,15.88,0.0
+cap10_gap0-0,53.5,att-third pressures / opp poss,lead,-12.47,0.0
+cap10_gap0-0,53.5,field tilt,trail,8.87,0.0
+cap10_gap0-0,53.5,field tilt,lead,-9.27,0.0
+cap10_gap0-0,53.5,mean x of defensive actions,trail,4.65,0.0
+cap10_gap0-0,53.5,mean x of defensive actions,lead,-3.55,0.0
+cap10_gap0-0,53.5,OP np shots / own in-play min,trail,-8.32,0.18
+cap10_gap0-0,53.5,OP np shots / own in-play min,lead,7.57,0.217
+cap10_gap0-0,53.5,OP npxG / own in-play min,trail,-12.12,0.199
+cap10_gap0-0,53.5,OP npxG / own in-play min,lead,28.04,0.001
+cap10_gap0-0,53.5,OP box entries / own in-play min,trail,-4.65,0.768
+cap10_gap0-0,53.5,OP box entries / own in-play min,lead,4.48,0.265
+cap10_gap0-0,53.5,OP final-third entries / own in-play min,trail,-1.63,0.768
+cap10_gap0-0,53.5,OP final-third entries / own in-play min,lead,-3.02,0.217
+cap10_gap0-0,53.5,fouls / opp in-play min,trail,7.16,0.199
+cap10_gap0-0,53.5,fouls / opp in-play min,lead,-13.81,0.0
+cap10_gap0-0,53.5,set-piece box entries / own poss,trail,2.79,0.768
+cap10_gap0-0,53.5,set-piece box entries / own poss,lead,-31.43,0.0
+cap10_gap0-0,53.5,set-piece final-third entries / own poss,trail,6.57,0.768
+cap10_gap0-0,53.5,set-piece final-third entries / own poss,lead,-16.64,0.003
+cap10_gap0-0,53.5,in-play share of clock time,trail,-0.46,0.768
+cap10_gap0-0,53.5,in-play share of clock time,lead,-0.6,0.265

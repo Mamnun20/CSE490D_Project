@@ -1,0 +1,286 @@
+Strength = end-of-season league points (loo)
+                       P   W   D   L  GF  GA  GD  Pts  rank     group
+Leicester City        38  23  12   3  68  36  32   81     1     Big 6
+Arsenal               38  20  11   7  65  36  29   71     2     Big 6
+Tottenham Hotspur     38  19  13   6  69  35  34   70     3     Big 6
+Manchester City       38  19   9  10  71  41  30   66     4     Big 6
+Manchester United     38  19   9  10  49  35  14   66     5     Big 6
+Southampton           38  18   9  11  59  41  18   63     6     Big 6
+West Ham United       38  16  14   8  65  51  14   62     7  Middle 8
+Liverpool             38  16  12  10  63  50  13   60     8  Middle 8
+Stoke City            38  14   9  15  41  55 -14   51     9  Middle 8
+Chelsea               38  12  14  12  59  53   6   50    10  Middle 8
+Everton               38  11  14  13  59  55   4   47    11  Middle 8
+Swansea City          38  12  11  15  42  52 -10   47    12  Middle 8
+Watford               38  12   9  17  40  50 -10   45    13  Middle 8
+West Bromwich Albion  38  10  13  15  34  48 -14   43    14  Middle 8
+Crystal Palace        38  11   9  18  39  51 -12   42    15   Small 6
+AFC Bournemouth       38  11   9  18  45  67 -22   42    16   Small 6
+Sunderland            38   9  12  17  48  62 -14   39    17   Small 6
+Newcastle United      38   9  10  19  44  65 -21   37    18   Small 6
+Norwich City          38   9   7  22  39  67 -28   34    19   Small 6
+Aston Villa           38   3   8  27  27  76 -49   17    20   Small 6
+
+##### [primary] TRAIL vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   possession share (in-play time)             +5.45pp [ +2.94, +7.96]  p=0.000 holm=0.000
+   OP np shots / own poss                       -1.1% [ -17.5, +15.3]  p=0.899 holm=1.000
+   OP npxG / own poss                           +0.5% [ -24.7, +25.6]  p=0.972 holm=1.000
+   OP box entries / own poss                    +5.4% [ -12.9, +23.6]  p=0.565 holm=1.000
+   OP final-third entries / own poss            +3.1% [  -6.2, +12.3]  p=0.520 holm=1.000
+   fouls / opp poss                             +4.4% [  -7.8, +16.6]  p=0.482 holm=1.000
+   def actions / opp pass, own 60% (1/PPDA)     +8.6% [  -5.6, +22.7]  p=0.234 holm=1.000
+   att-third pressures / opp poss              +16.9% [  +5.9, +27.9]  p=0.002 holm=0.017
+   field tilt                                  +8.72pp [ +4.56,+12.89]  p=0.000 holm=0.000
+   mean x of defensive actions                 +4.60  [ +2.62, +6.58]  p=0.000 holm=0.000
+-- Middle 8
+   possession share (in-play time)             +7.74pp [ +5.69, +9.79]  p=0.000 holm=0.000
+   OP np shots / own poss                       +8.0% [  -5.9, +21.9]  p=0.261 holm=0.784
+   OP npxG / own poss                           -2.1% [ -22.7, +18.4]  p=0.839 holm=0.943
+   OP box entries / own poss                   +16.6% [  +2.3, +30.8]  p=0.023 holm=0.091
+   OP final-third entries / own poss           +14.7% [  +6.8, +22.6]  p=0.000 holm=0.002
+   fouls / opp poss                             +3.2% [  -5.5, +12.0]  p=0.471 holm=0.943
+   def actions / opp pass, own 60% (1/PPDA)    +14.5% [  +4.7, +24.3]  p=0.004 holm=0.022
+   att-third pressures / opp poss              +15.1% [  +3.6, +26.6]  p=0.010 holm=0.050
+   field tilt                                 +10.77pp [ +7.13,+14.41]  p=0.000 holm=0.000
+   mean x of defensive actions                 +4.75  [ +3.22, +6.27]  p=0.000 holm=0.000
+-- Small 6
+   possession share (in-play time)             +5.18pp [ +3.08, +7.28]  p=0.000 holm=0.000
+   OP np shots / own poss                       -1.8% [ -18.1, +14.6]  p=0.830 holm=1.000
+   OP npxG / own poss                          -12.9% [ -35.7,  +9.8]  p=0.265 holm=1.000
+   OP box entries / own poss                    -7.0% [ -21.5,  +7.6]  p=0.348 holm=1.000
+   OP final-third entries / own poss            +0.3% [  -8.2,  +8.8]  p=0.944 holm=1.000
+   fouls / opp poss                             -6.2% [ -15.6,  +3.1]  p=0.192 holm=1.000
+   def actions / opp pass, own 60% (1/PPDA)     -2.4% [ -12.6,  +7.9]  p=0.651 holm=1.000
+   att-third pressures / opp poss               +9.3% [  -1.2, +19.9]  p=0.082 holm=0.575
+   field tilt                                  +5.06pp [ +1.62, +8.50]  p=0.004 holm=0.032
+   mean x of defensive actions                 +3.56  [ +2.08, +5.04]  p=0.000 holm=0.000
+-- ALL
+   possession share (in-play time)             +6.22pp [ +5.06, +7.38]  p=0.000 holm=0.000
+   OP np shots / own poss                       +2.7% [  -5.8, +11.2]  p=0.535 holm=1.000
+   OP npxG / own poss                           -4.9% [ -17.3,  +7.5]  p=0.440 holm=1.000
+   OP box entries / own poss                    +6.1% [  -2.7, +15.0]  p=0.173 holm=0.693
+   OP final-third entries / own poss            +6.9% [  +2.1, +11.7]  p=0.005 holm=0.030
+   fouls / opp poss                             -0.4% [  -6.0,  +5.2]  p=0.887 holm=1.000
+   def actions / opp pass, own 60% (1/PPDA)     +5.9% [  -0.4, +12.2]  p=0.065 holm=0.327
+   att-third pressures / opp poss              +14.1% [  +7.7, +20.5]  p=0.000 holm=0.000
+   field tilt                                  +8.05pp [ +6.11, +9.99]  p=0.000 holm=0.000
+   mean x of defensive actions                 +4.24  [ +3.39, +5.09]  p=0.000 holm=0.000
+
+##### [primary] LEAD vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   possession share (in-play time)             -8.58pp [-10.49, -6.67]  p=0.000 holm=0.000
+   OP np shots / own poss                       -3.3% [ -17.3, +10.7]  p=0.643 holm=1.000
+   OP npxG / own poss                           +4.0% [ -17.6, +25.5]  p=0.719 holm=1.000
+   OP box entries / own poss                    -4.9% [ -18.4,  +8.6]  p=0.475 holm=1.000
+   OP final-third entries / own poss           -12.0% [ -19.5,  -4.5]  p=0.002 holm=0.012
+   fouls / opp poss                             +2.9% [  -6.5, +12.3]  p=0.541 holm=1.000
+   def actions / opp pass, own 60% (1/PPDA)    -13.7% [ -22.8,  -4.7]  p=0.003 holm=0.018
+   att-third pressures / opp poss               -5.1% [ -14.6,  +4.4]  p=0.291 holm=1.000
+   field tilt                                 -10.37pp [-13.49, -7.26]  p=0.000 holm=0.000
+   mean x of defensive actions                 -3.79  [ -5.21, -2.36]  p=0.000 holm=0.000
+-- Middle 8
+   possession share (in-play time)             -5.78pp [ -7.64, -3.91]  p=0.000 holm=0.000
+   OP np shots / own poss                       -1.3% [ -14.2, +11.6]  p=0.842 holm=1.000
+   OP npxG / own poss                          +30.7% [  +4.9, +56.4]  p=0.020 holm=0.119
+   OP box entries / own poss                    -3.3% [ -15.5,  +8.8]  p=0.589 holm=1.000
+   OP final-third entries / own poss            -8.7% [ -15.7,  -1.6]  p=0.016 holm=0.115
+   fouls / opp poss                             -7.3% [ -15.5,  +0.9]  p=0.082 holm=0.246
+   def actions / opp pass, own 60% (1/PPDA)     -8.8% [ -16.3,  -1.2]  p=0.022 holm=0.119
+   att-third pressures / opp poss              -10.0% [ -19.2,  -0.7]  p=0.035 holm=0.142
+   field tilt                                  -8.03pp [-11.28, -4.77]  p=0.000 holm=0.000
+   mean x of defensive actions                 -3.44  [ -4.79, -2.10]  p=0.000 holm=0.000
+-- Small 6
+   possession share (in-play time)             -4.38pp [ -7.49, -1.27]  p=0.006 holm=0.057
+   OP np shots / own poss                      -10.8% [ -35.0, +13.4]  p=0.383 holm=1.000
+   OP npxG / own poss                          -12.6% [ -44.7, +19.5]  p=0.442 holm=1.000
+   OP box entries / own poss                   -17.9% [ -36.8,  +1.0]  p=0.064 holm=0.257
+   OP final-third entries / own poss           -12.6% [ -23.7,  -1.6]  p=0.024 holm=0.190
+   fouls / opp poss                             -2.4% [ -14.4,  +9.5]  p=0.689 holm=1.000
+   def actions / opp pass, own 60% (1/PPDA)    -12.5% [ -24.1,  -0.8]  p=0.036 holm=0.190
+   att-third pressures / opp poss              -15.5% [ -29.0,  -2.1]  p=0.024 holm=0.190
+   field tilt                                  -5.64pp [-10.67, -0.62]  p=0.028 holm=0.190
+   mean x of defensive actions                 -2.57  [ -4.64, -0.49]  p=0.016 holm=0.140
+-- ALL
+   possession share (in-play time)             -6.61pp [ -7.73, -5.48]  p=0.000 holm=0.000
+   OP np shots / own poss                       -3.8% [ -12.6,  +5.0]  p=0.398 holm=0.505
+   OP npxG / own poss                          +11.2% [  -3.5, +26.0]  p=0.134 holm=0.429
+   OP box entries / own poss                    -6.7% [ -14.9,  +1.5]  p=0.107 holm=0.429
+   OP final-third entries / own poss           -10.9% [ -15.7,  -6.2]  p=0.000 holm=0.000
+   fouls / opp poss                             -3.2% [  -8.7,  +2.3]  p=0.253 holm=0.505
+   def actions / opp pass, own 60% (1/PPDA)    -12.7% [ -18.1,  -7.3]  p=0.000 holm=0.000
+   att-third pressures / opp poss               -9.3% [ -15.4,  -3.2]  p=0.003 holm=0.013
+   field tilt                                  -8.61pp [-10.47, -6.76]  p=0.000 holm=0.000
+   mean x of defensive actions                 -3.46  [ -4.28, -2.64]  p=0.000 holm=0.000
+
+##### [secondary] TRAIL vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   OP np shots / own in-play min                -7.0% [ -23.0,  +9.0]  p=0.390 holm=1.000
+   OP npxG / own in-play min                    -4.8% [ -29.6, +20.1]  p=0.708 holm=1.000
+   OP box entries / own in-play min             +0.0% [ -16.2, +16.3]  p=0.996 holm=1.000
+   OP final-third entries / own in-play min     -2.3% [  -9.8,  +5.2]  p=0.542 holm=1.000
+   fouls / opp in-play min                     +15.2% [  +1.0, +29.4]  p=0.036 holm=0.286
+   set-piece box entries / own poss            +14.6% [  -6.6, +35.7]  p=0.178 holm=1.000
+   set-piece final-third entries / own poss    +17.2% [  -4.2, +38.6]  p=0.116 holm=0.812
+   in-play share of clock time                 -0.37pp [ -2.04, +1.30]  p=0.668 holm=1.000
+-- Middle 8
+   OP np shots / own in-play min                -5.1% [ -17.8,  +7.6]  p=0.432 holm=1.000
+   OP npxG / own in-play min                   -15.9% [ -35.7,  +4.0]  p=0.117 holm=0.585
+   OP box entries / own in-play min             +3.7% [  -8.8, +16.2]  p=0.566 holm=1.000
+   OP final-third entries / own in-play min     +2.7% [  -2.9,  +8.3]  p=0.344 holm=1.000
+   fouls / opp in-play min                     +15.5% [  +4.3, +26.7]  p=0.007 holm=0.052
+   set-piece box entries / own poss             -1.8% [ -20.5, +16.9]  p=0.850 holm=1.000
+   set-piece final-third entries / own poss    +15.5% [  +0.6, +30.3]  p=0.042 holm=0.292
+   in-play share of clock time                 +1.16pp [ -0.03, +2.34]  p=0.056 holm=0.336
+-- Small 6
+   OP np shots / own in-play min                -9.4% [ -23.9,  +5.0]  p=0.199 holm=0.796
+   OP npxG / own in-play min                   -20.1% [ -40.9,  +0.6]  p=0.057 holm=0.340
+   OP box entries / own in-play min            -14.1% [ -26.5,  -1.6]  p=0.027 holm=0.188
+   OP final-third entries / own in-play min     -5.9% [ -12.1,  +0.3]  p=0.064 holm=0.340
+   fouls / opp in-play min                      -3.1% [ -13.9,  +7.8]  p=0.580 holm=1.000
+   set-piece box entries / own poss             +7.3% [ -11.1, +25.7]  p=0.437 holm=1.000
+   set-piece final-third entries / own poss     -3.4% [ -19.9, +13.1]  p=0.688 holm=1.000
+   in-play share of clock time                 +1.93pp [ +0.68, +3.19]  p=0.003 holm=0.021
+-- ALL
+   OP np shots / own in-play min                -6.8% [ -14.6,  +0.9]  p=0.085 holm=0.341
+   OP npxG / own in-play min                   -14.2% [ -26.1,  -2.2]  p=0.020 holm=0.139
+   OP box entries / own in-play min             -2.9% [ -10.7,  +4.8]  p=0.461 holm=0.985
+   OP final-third entries / own in-play min     -1.6% [  -5.2,  +2.0]  p=0.389 holm=0.985
+   fouls / opp in-play min                      +7.0% [  +0.2, +13.8]  p=0.043 holm=0.258
+   set-piece box entries / own poss             +5.5% [  -5.5, +16.5]  p=0.328 holm=0.985
+   set-piece final-third entries / own poss     +9.8% [  +0.2, +19.3]  p=0.044 holm=0.258
+   in-play share of clock time                 +1.22pp [ +0.38, +2.07]  p=0.005 holm=0.036
+
+##### [secondary] LEAD vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   OP np shots / own in-play min                +5.9% [  -7.8, +19.6]  p=0.397 holm=0.793
+   OP npxG / own in-play min                   +16.9% [  -5.7, +39.5]  p=0.142 holm=0.666
+   OP box entries / own in-play min             +4.5% [  -7.0, +16.0]  p=0.443 holm=0.793
+   OP final-third entries / own in-play min     -4.2% [ -10.0,  +1.7]  p=0.165 holm=0.666
+   fouls / opp in-play min                     -11.1% [ -20.8,  -1.3]  p=0.026 holm=0.184
+   set-piece box entries / own poss            -25.3% [ -45.6,  -5.0]  p=0.015 holm=0.117
+   set-piece final-third entries / own poss    -12.5% [ -28.8,  +3.8]  p=0.133 holm=0.666
+   in-play share of clock time                 +1.25pp [ -0.03, +2.53]  p=0.056 holm=0.335
+-- Middle 8
+   OP np shots / own in-play min                +6.2% [  -7.1, +19.6]  p=0.359 holm=1.000
+   OP npxG / own in-play min                   +40.6% [ +13.3, +67.9]  p=0.004 holm=0.022
+   OP box entries / own in-play min             +2.5% [  -9.5, +14.4]  p=0.684 holm=1.000
+   OP final-third entries / own in-play min     -2.4% [  -7.8,  +3.0]  p=0.385 holm=1.000
+   fouls / opp in-play min                     -14.5% [ -23.7,  -5.3]  p=0.002 holm=0.014
+   set-piece box entries / own poss            -35.2% [ -52.7, -17.6]  p=0.000 holm=0.001
+   set-piece final-third entries / own poss    -10.8% [ -26.6,  +5.0]  p=0.180 holm=0.720
+   in-play share of clock time                 +1.44pp [ +0.20, +2.68]  p=0.023 holm=0.116
+-- Small 6
+   OP np shots / own in-play min                -0.7% [ -23.1, +21.8]  p=0.954 holm=1.000
+   OP npxG / own in-play min                    -3.5% [ -34.5, +27.5]  p=0.826 holm=1.000
+   OP box entries / own in-play min             -6.0% [ -23.1, +11.2]  p=0.495 holm=1.000
+   OP final-third entries / own in-play min     -2.9% [ -10.2,  +4.5]  p=0.443 holm=1.000
+   fouls / opp in-play min                      -7.2% [ -20.7,  +6.3]  p=0.295 holm=1.000
+   set-piece box entries / own poss            -29.9% [ -53.9,  -5.9]  p=0.015 holm=0.102
+   set-piece final-third entries / own poss    -24.2% [ -42.6,  -5.8]  p=0.010 holm=0.081
+   in-play share of clock time                 -0.65pp [ -2.27, +0.97]  p=0.432 holm=1.000
+-- ALL
+   OP np shots / own in-play min                +4.8% [  -3.8, +13.3]  p=0.274 holm=0.547
+   OP npxG / own in-play min                   +21.9% [  +6.9, +37.0]  p=0.004 holm=0.021
+   OP box entries / own in-play min             +1.6% [  -5.8,  +8.9]  p=0.675 holm=0.675
+   OP final-third entries / own in-play min     -3.3% [  -6.7,  +0.1]  p=0.054 holm=0.163
+   fouls / opp in-play min                     -13.0% [ -19.0,  -6.9]  p=0.000 holm=0.000
+   set-piece box entries / own poss            -30.2% [ -41.8, -18.6]  p=0.000 holm=0.000
+   set-piece final-third entries / own poss    -15.1% [ -25.1,  -5.2]  p=0.003 holm=0.017
+   in-play share of clock time                 +1.07pp [ +0.21, +1.92]  p=0.014 holm=0.056
+
+##### [bridge] TRAIL vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   shots/min                                    +4.5% [ -10.4, +19.5]  p=0.552 holm=1.000
+   xG/min                                      +12.1% [  -8.7, +32.8]  p=0.254 holm=0.762
+   box entries/min                             +20.1% [  +9.0, +31.2]  p=0.000 holm=0.003
+   final-third entries/min                      +8.5% [  +2.7, +14.2]  p=0.004 holm=0.021
+   fouls/min                                    -0.0% [ -12.4, +12.3]  p=0.996 holm=1.000
+   high-press share                            +3.92pp [ +0.97, +6.86]  p=0.009 holm=0.036
+   mean x of own events (territory)            +2.01  [ +0.69, +3.32]  p=0.003 holm=0.017
+-- Middle 8
+   shots/min                                   +10.8% [  -1.7, +23.2]  p=0.091 holm=0.273
+   xG/min                                       +5.5% [ -12.4, +23.5]  p=0.547 holm=1.000
+   box entries/min                             +24.4% [ +15.7, +33.1]  p=0.000 holm=0.000
+   final-third entries/min                     +11.0% [  +6.2, +15.8]  p=0.000 holm=0.000
+   fouls/min                                    -0.8% [  -9.6,  +8.0]  p=0.858 holm=1.000
+   high-press share                            +4.71pp [ +2.33, +7.10]  p=0.000 holm=0.000
+   mean x of own events (territory)            +2.20  [ +1.15, +3.24]  p=0.000 holm=0.000
+-- Small 6
+   shots/min                                   +11.0% [  -2.7, +24.8]  p=0.116 holm=0.463
+   xG/min                                       +2.4% [ -16.4, +21.1]  p=0.805 holm=0.805
+   box entries/min                             +14.0% [  +5.5, +22.5]  p=0.001 holm=0.008
+   final-third entries/min                      +3.6% [  -1.1,  +8.4]  p=0.130 holm=0.463
+   fouls/min                                    -8.8% [ -17.6,  -0.1]  p=0.047 holm=0.236
+   high-press share                            +2.34pp [ +0.41, +4.27]  p=0.017 holm=0.105
+   mean x of own events (territory)            +0.64  [ -0.30, +1.59]  p=0.182 holm=0.463
+-- ALL
+   shots/min                                    +9.3% [  +1.8, +16.8]  p=0.015 holm=0.045
+   xG/min                                       +6.5% [  -3.9, +16.9]  p=0.219 holm=0.278
+   box entries/min                             +19.5% [ +14.4, +24.6]  p=0.000 holm=0.000
+   final-third entries/min                      +7.4% [  +4.7, +10.2]  p=0.000 holm=0.000
+   fouls/min                                    -4.1% [  -9.4,  +1.3]  p=0.139 holm=0.278
+   high-press share                            +3.70pp [ +2.39, +5.00]  p=0.000 holm=0.000
+   mean x of own events (territory)            +1.57  [ +0.98, +2.16]  p=0.000 holm=0.000
+
+##### [bridge] LEAD vs LEVEL  (team FE, band FE, opponent strength, home)
+-- Big 6
+   shots/min                                   -16.9% [ -28.4,  -5.3]  p=0.004 holm=0.017
+   xG/min                                       -6.7% [ -24.3, +11.0]  p=0.458 holm=0.458
+   box entries/min                             -25.7% [ -33.6, -17.8]  p=0.000 holm=0.000
+   final-third entries/min                     -12.9% [ -16.9,  -8.8]  p=0.000 holm=0.000
+   fouls/min                                    +9.9% [  +0.4, +19.5]  p=0.041 holm=0.124
+   high-press share                            -1.58pp [ -3.77, +0.61]  p=0.157 holm=0.315
+   mean x of own events (territory)            -2.71  [ -3.76, -1.66]  p=0.000 holm=0.000
+-- Middle 8
+   shots/min                                   -20.2% [ -30.1, -10.3]  p=0.000 holm=0.000
+   xG/min                                       -6.0% [ -23.2, +11.2]  p=0.492 holm=0.983
+   box entries/min                             -24.8% [ -31.4, -18.2]  p=0.000 holm=0.000
+   final-third entries/min                      -5.5% [  -9.6,  -1.4]  p=0.009 holm=0.036
+   fouls/min                                    +0.0% [  -8.7,  +8.7]  p=0.995 holm=0.995
+   high-press share                            -2.28pp [ -4.41, -0.15]  p=0.036 holm=0.108
+   mean x of own events (territory)            -2.03  [ -2.98, -1.09]  p=0.000 holm=0.000
+-- Small 6
+   shots/min                                   -17.3% [ -36.5,  +1.8]  p=0.076 holm=0.378
+   xG/min                                      -19.6% [ -44.7,  +5.4]  p=0.125 holm=0.500
+   box entries/min                             -35.0% [ -45.0, -25.1]  p=0.000 holm=0.000
+   final-third entries/min                      -5.3% [ -12.0,  +1.5]  p=0.127 holm=0.500
+   fouls/min                                    +1.1% [ -10.7, +13.0]  p=0.855 holm=0.855
+   high-press share                            -1.81pp [ -4.48, +0.85]  p=0.182 holm=0.500
+   mean x of own events (territory)            -1.69  [ -3.12, -0.26]  p=0.021 holm=0.124
+-- ALL
+   shots/min                                   -18.5% [ -25.4, -11.6]  p=0.000 holm=0.000
+   xG/min                                       -8.6% [ -19.6,  +2.3]  p=0.123 holm=0.246
+   box entries/min                             -27.8% [ -32.1, -23.4]  p=0.000 holm=0.000
+   final-third entries/min                      -8.9% [ -11.6,  -6.2]  p=0.000 holm=0.000
+   fouls/min                                    +3.1% [  -2.4,  +8.6]  p=0.270 holm=0.270
+   high-press share                            -1.94pp [ -3.26, -0.63]  p=0.004 holm=0.011
+   mean x of own events (territory)            -2.28  [ -2.87, -1.69]  p=0.000 holm=0.000
+
+PPDA at level = 11.29; implied PPDA when trail = 10.66
+
+PPDA at level = 11.29; implied PPDA when lead = 12.93
+
+#### State x strength interaction (change in state effect per +1 SD of league points)
+possession share (in-play time)            | trail:   +0.79pp (p=0.208) | lead:   -1.09pp (p=0.098)
+OP np shots / own poss                     | trail:   +0.06% (p=0.990) | lead:   +2.40% (p=0.605)
+OP npxG / own poss                         | trail:   +2.93% (p=0.650) | lead:   +7.81% (p=0.305)
+OP box entries / own poss                  | trail:   +2.50% (p=0.549) | lead:   +4.39% (p=0.269)
+OP final-third entries / own poss          | trail:   +1.42% (p=0.553) | lead:   -0.04% (p=0.986)
+fouls / opp poss                           | trail:   +3.04% (p=0.256) | lead:   +3.17% (p=0.262)
+def actions / opp pass, own 60% (1/PPDA)   | trail:   +6.69% (p=0.031) | lead:   -1.23% (p=0.614)
+att-third pressures / opp poss             | trail:   +3.34% (p=0.250) | lead:   +3.44% (p=0.224)
+field tilt                                 | trail:   +2.55pp (p=0.016) | lead:   -0.54pp (p=0.611)
+mean x of defensive actions                | trail:   +0.61 (p=0.188) | lead:   -0.06 (p=0.899)
+
+#### Dose-response: trail1 vs trail2p (vs level), all teams
+possession share (in-play time)            | trail1:   +6.77pp (p=0.000) | trail2p:   +5.06pp (p=0.000)
+OP np shots / own poss                     | trail1:   +0.38% (p=0.937) | trail2p:   +7.56% (p=0.251)
+OP npxG / own poss                         | trail1:   -6.43% (p=0.345) | trail2p:   -1.08% (p=0.907)
+OP box entries / own poss                  | trail1:   +7.00% (p=0.151) | trail2p:   +4.82% (p=0.492)
+OP final-third entries / own poss          | trail1:   +5.53% (p=0.041) | trail2p:  +10.05% (p=0.005)
+fouls / opp poss                           | trail1:   -3.63% (p=0.245) | trail2p:   +6.38% (p=0.157)
+def actions / opp pass, own 60% (1/PPDA)   | trail1:   +7.55% (p=0.031) | trail2p:   +2.47% (p=0.606)
+att-third pressures / opp poss             | trail1:  +10.55% (p=0.003) | trail2p:  +21.64% (p=0.000)
+field tilt                                 | trail1:   +9.10pp (p=0.000) | trail2p:   +5.82pp (p=0.000)
+mean x of defensive actions                | trail1:   +4.03 (p=0.000) | trail2p:   +4.70 (p=0.000)

@@ -1,0 +1,11 @@
+metric,unit,per10opp,p,trail_with,trail_without,lead_with,lead_without
+possession share (in-play time),pp,-2.24,0.0,6.49,5.33,-6.79,-5.75
+OP np shots / own poss,%,-2.39,0.0491,3.0,1.76,-4.03,-2.9
+OP npxG / own poss,%,-3.94,0.0213,-4.4,-6.46,10.92,12.77
+OP box entries / own poss,%,-5.66,0.0,6.86,3.92,-7.24,-4.58
+OP final-third entries / own poss,%,-5.73,0.0,7.65,4.67,-11.45,-8.76
+fouls / opp poss,%,0.53,0.4864,-0.46,-0.2,-3.16,-3.41
+"def actions / opp pass, own 60% (1/PPDA)",%,-5.33,0.0,6.57,4.04,-13.14,-10.55
+att-third pressures / opp poss,%,-2.82,0.002,14.49,13.13,-9.57,-8.23
+field tilt,pp,-3.66,0.0,8.51,6.62,-8.92,-7.35
+mean x of defensive actions,units,-1.05,0.0,4.37,3.86,-3.55,-3.04

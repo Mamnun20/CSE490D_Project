@@ -1,0 +1,1064 @@
+--- /home/user/work/pkg/original/game_state_analysis_original.py	2026-12-21 20:59:20.413106241 +0000
++++ /home/user/work/pkg/code/game_state_analysis.py	2026-12-21 20:58:38.687692473 +0000
+@@ -1,46 +1,73 @@
+ #!/usr/bin/env python3
+ """
+-game_state_analysis.py
+-======================
+-Game state and attacking intensity in football, using StatsBomb open data.
+-
+-This single script reproduces every analysis we ran in the project:
++game_state_analysis.py  (v2, metric rebuild)
++============================================
++Game state and attacking intensity in football, using StatsBomb open data
++(hosted at github.com/hudl/open-data).
+ 
++Commands
+   check        Data checks: league coverage, event files load, goals derived from
+                events match final scores, xG coverage.
+   cells        Build team x match x 15-minute-band x game-state "cells" with
+-               exposure in minutes and counts for each aggression metric.
+-  models       Within-team regressions of each metric on game state (weighted
+-               least squares, team fixed effects, clustered errors, Holm
+-               correction), split by team strength, plus a state x strength
+-               interaction and a one-goal vs two-goal dose-response model.
+-  beforeafter  Before/after-a-goal design with a matched "no goal" placebo
+-               baseline (permutation-style), pooled across all teams.
+-  team         Single-team season example (e.g. Chelsea): 5-minute blocks
+-               labelled by game state, bootstrap CIs over matches and
+-               within-match permutation tests.
++               clock exposure, in-play exposure, possessions and metric counts.
++  models       Within-team WLS of each metric on game state (team fixed effects,
++               match-clustered errors, Holm correction), by strength group, plus a
++               state x strength interaction and a one-goal vs two-goal model.
++               Writes results/models_<league>_<strength>.csv.
++  compare      Before/after table: pilot effects vs the v2 metrics.
++  beforeafter  Before/after-a-goal design with a matched placebo baseline.
++  team         Single-team season example (e.g. Chelsea).
+ 
+ Install:   pip install pandas numpy statsmodels
+-Examples:  python game_state_analysis.py check
+-           python game_state_analysis.py cells  --league "Premier League"
++Examples:  python game_state_analysis.py cells  --league "Premier League"
+            python game_state_analysis.py models --league "Premier League"
+-           python game_state_analysis.py beforeafter --league "Premier League" --gap 120
+-           python game_state_analysis.py team --team Chelsea
+-
+-Data: StatsBomb open data (https://github.com/statsbomb/open-data). If you publish
+-anything, credit StatsBomb as the data source as the repository asks.
++           python game_state_analysis.py models --league "Premier League" --strength loo
++           python game_state_analysis.py compare --league "Premier League"
+ 
+-Notes on conventions
+---------------------
+-* StatsBomb pitch is 120 x 80 units; x = 0 is the team's own goal line and every
+-  team attacks toward x = 120 (so "x" is comparable across teams).
+-* Only periods 1 and 2 are used (no extra time, no shootouts).
++Data: StatsBomb open data. If you publish anything, credit StatsBomb as the data
++source, as the repository asks. Event data only: there are no 360 freeze frames
++for the 2015/16 leagues.
++
++What changed from the pilot (v1)
++--------------------------------
++Fix 1  Possession normalisation. Attacking metrics per OWN possession (StatsBomb
++       possession ids) and, as a secondary version, per own in-play minute.
++       Fouls and pressing per OPPONENT possession. Own possession share (of
++       in-play time) is a new outcome.
++Fix 3  One elapsed clock: t = time within period (from the event timestamp)
++       + length of the first half if period 2. First-half stoppage time is no
++       longer clamped to 2699 s. Used by every command.
++Fix 4  Box and final-third entries: completed passes (no pass outcome) and
++       carries only. Open play and set pieces are counted separately via
++       play_pattern.
++Fix 5  Shots and xG: open play, non-penalty.
++Fix 6  Pressing: defensive actions per opponent pass in the opponent's own 60%
++       (the inverse of PPDA), and pressures in the attacking third (x >= 80) per
++       opponent possession. The x >= 60 share is kept only in the bridge table.
++Fix 7  Territory: field tilt (own final-third passes / both teams'), and the mean
++       x of defensive actions as a proxy for line height. Mean x of all events is
++       dropped.
++Fix 8  Cells drop the 2 minutes before and after every goal (the kick-off restart
++       and the build-up that produced the goal). In-play time is estimated from
++       gaps between events (see inplay_gaps).
++Strength  End-of-season league table points (Premier League tie-breaks: points,
++       goal difference, goals scored). Groups by table rank: 1-6 Big 6, 7-14
++       Middle 8, 15-20 Small 6. --strength loo gives leave-one-match-out points
++       as a robustness check.
++
++Conventions
++-----------
++* StatsBomb pitch is 120 x 80; every team attacks toward x = 120, so a team's own
++  x is comparable across teams. The opponent's own 60% (x < 72 in THEIR frame)
++  is x >= 48 in ours.
++* Only periods 1 and 2 are used.
+ * Everything is descriptive. Nothing here supports causal claims.
+ """
+ 
+ import argparse
+ import bisect
+ import collections
++import gzip
+ import json
+ import pickle
+ import random
+@@ -59,11 +86,10 @@
+ # ----------------------------------------------------------------------------
+ # 0. CONFIGURATION
+ # ----------------------------------------------------------------------------
+-BASE = "https://raw.githubusercontent.com/statsbomb/open-data/master/data/"
++BASE = "https://raw.githubusercontent.com/hudl/open-data/master/data/"
+ 
+ # (competition_id, season_id) for the full 2015/16 leagues in the open data.
+-# NOTE: the 2015/16 Bundesliga in the repo contains only 34 matches (Leverkusen's
+-# season), so it is deliberately NOT included here.
++# The 2015/16 Bundesliga in the repo has only 34 matches, so it is left out.
+ LEAGUES = {
+     "Premier League": (2, 27),
+     "La Liga": (11, 27),
+@@ -72,14 +98,49 @@
+ }
+ 
+ CACHE = Path("cache")
+-CACHE.mkdir(exist_ok=True)
+-
+-# 15-minute bands. Band index = number of edges <= t, minus 1 (capped at 5).
+-# Band 3 starts at 45:00 = the second half.
+-BANDS = [0, 900, 1800, 2700, 3600, 4500]
++EVENT_CACHE = CACHE / "events"          # gzipped raw event files (~0.3 MB per match)
++RESULTS = Path("results")
++for _p in (CACHE, EVENT_CACHE, RESULTS):
++    _p.mkdir(exist_ok=True)
++
++# --- Fix 8: seconds dropped around each goal in the cells -------------------
++GAP_BEFORE = 120
++GAP_AFTER = 120
++
++# --- In-play time (exposure) ------------------------------------------------
++# JUDGMENT CALL: a gap between two consecutive on-ball events counts as in play,
++# capped at INPLAY_CAP seconds, unless the second event is a restart (then the
++# whole gap is dead time: ball out, foul, goal, injury, offside).
++INPLAY_CAP = 10.0
++RESTART_PASS = {"Throw-in", "Goal Kick", "Corner", "Free Kick", "Kick Off"}
++RESTART_SHOT = {"Free Kick", "Penalty", "Corner", "Kick Off"}
++NON_PLAY = {"Starting XI", "Half Start", "Half End", "Substitution", "Tactical Shift",
++            "Player On", "Player Off", "Bad Behaviour", "Injury Stoppage",
++            "Own Goal For", "Own Goal Against", "Camera On", "Camera off"}
++
++# --- Open play vs set pieces (Fix 4, 5) -------------------------------------
++# JUDGMENT CALL: play_pattern labels the whole possession. "From Throw In",
++# "From Goal Kick", "From Keeper", "From Kick Off" possessions are treated as
++# open play (throw-in possessions are ~25% of all events and mostly ordinary
++# build-up). Only corner and free-kick possessions are set pieces.
++SET_PIECE_PATTERNS = {"From Corner", "From Free Kick"}
++
++# --- Pressing (Fix 6) -------------------------------------------------------
++# JUDGMENT CALL: PPDA defensive actions = tackles (Duel/Tackle), interceptions,
++# fouls committed and challenges lost (Dribbled Past), in the opponent's own 60%.
++# Opponent passes exclude set-piece restarts (corner, free kick, goal kick,
++# kick-off, throw-in).
++PPDA_ZONE_X = 48            # our x >= 48  <=>  opponent's x < 72 (their own 60%)
++PPDA_PASS_EXCLUDE = RESTART_PASS
++ATT_THIRD_X = 80
+ 
+-# Defensive-action event types used for the "height of defensive actions" feature.
++# --- Line height (Fix 7) ----------------------------------------------------
++# Pilot set plus tackles.
+ DEF_TYPES = {"Interception", "Block", "Clearance", "Ball Recovery"}
++LINE_TYPES = DEF_TYPES | {"Tackle"}
++# JUDGMENT CALL: field-tilt passes = pass attempts starting at x >= 80, excluding
++# corner and free-kick deliveries (throw-ins kept).
++TILT_EXCLUDE = {"Corner", "Free Kick", "Kick Off", "Goal Kick"}
+ 
+ 
+ # ----------------------------------------------------------------------------
+@@ -92,7 +153,7 @@
+         try:
+             with urllib.request.urlopen(url, timeout=timeout) as r:
+                 return json.load(r)
+-        except Exception as e:  # network hiccup: wait and retry
++        except Exception as e:
+             last = e
+             time.sleep(1)
+     raise last
+@@ -109,11 +170,25 @@
+     return m
+ 
+ 
++def load_events(match_id):
++    """Raw events for one match. Cached gzipped on disk; one match in memory at a time."""
++    f = EVENT_CACHE / f"{match_id}.json.gz"
++    if f.exists():
++        with gzip.open(f, "rt") as fh:
++            return json.load(fh)
++    ev = get_json(f"{BASE}events/{match_id}.json")
++    tmp = f.with_suffix(".tmp")
++    with gzip.open(tmp, "wt") as fh:
++        json.dump(ev, fh)
++    tmp.rename(f)
++    return ev
++
++
+ def stream_map(func, items, workers=4):
+     """
+     Apply `func` to each item in a thread pool and collect the results.
+-    IMPORTANT: `func` must return only a small summary. Keeping every raw event
+-    file in memory at once exhausts memory (this happened in testing).
++    `func` must return only a small summary: keeping every raw event file in
++    memory at once exhausts memory.
+     """
+     out = []
+     with ThreadPoolExecutor(workers) as ex:
+@@ -123,28 +198,41 @@
+ 
+ 
+ # ----------------------------------------------------------------------------
+-# 2. GAME-STATE HELPERS
++# 2. CLOCK AND GAME-STATE HELPERS
+ # ----------------------------------------------------------------------------
+-def clock(e, clamp_first_half=True):
+-    """
+-    Match clock in seconds: minute*60 + second.
+-    First-half stoppage time (minute >= 45 in period 1) overlaps with the second
+-    half on this clock, so for the cell analysis we clamp first-half events to
+-    2699 s. The before/after analysis (as run) leaves it unclamped.
+-    """
+-    t = e["minute"] * 60 + e["second"]
+-    return min(t, 2699) if (clamp_first_half and e["period"] == 1) else t
++def ts_seconds(e):
++    """Time within the period from the event timestamp 'HH:MM:SS.mmm'."""
++    h, m, s = e["timestamp"].split(":")
++    return int(h) * 3600 + int(m) * 60 + float(s)
++
++
++def match_events(match_id):
++    """
++    Fix 3: one elapsed clock for both halves.
++      e['_tp'] = seconds within the period
++      e['_t']  = elapsed seconds = _tp + (length of first half if period 2)
++    First-half stoppage time therefore runs on past 2700 s and the second half
++    starts where the first half ended, with no overlap and no clamping.
++    Returns period 1-2 events sorted by elapsed time, and the first-half length.
++    """
++    ev = [e for e in load_events(match_id) if e["period"] <= 2]
++    for e in ev:
++        e["_tp"] = ts_seconds(e)
++    p1_len = max(e["_tp"] for e in ev if e["period"] == 1)
++    for e in ev:
++        e["_t"] = e["_tp"] + (p1_len if e["period"] == 2 else 0.0)
++    ev.sort(key=lambda e: (e["_t"], e["index"]))
++    return ev, p1_len
+ 
+ 
+ def is_goal(e):
+-    """A goal is a Shot with outcome Goal, or an 'Own Goal For' event.
+-    'Own Goal For' is recorded for the team that BENEFITS from the own goal."""
++    """A goal is a Shot with outcome Goal, or an 'Own Goal For' event (credited to
++    the team that benefits)."""
+     ty = e["type"]["name"]
+     return (ty == "Shot" and e["shot"]["outcome"]["name"] == "Goal") or ty == "Own Goal For"
+ 
+ 
+ def state_label(diff):
+-    """Five game states from the team's goal difference."""
+     if diff <= -2:
+         return "trail2p"
+     if diff == -1:
+@@ -156,25 +244,58 @@
+     return "lead2p"
+ 
+ 
+-def band_of(t):
+-    """15-minute band index 0..5 (band 5 = 75:00 to the end, incl. stoppage)."""
+-    return min(bisect.bisect_right(BANDS, t) - 1, 5)
++def band_of(t, p1_len):
++    """
++    15-minute band 0..5 on the elapsed clock. Bands 0-2 are the first half
++    (band 2 = 30:00 to half-time, incl. stoppage), bands 3-5 the second half
++    (band 5 = 75:00 to full time, incl. stoppage).
++    """
++    if t < p1_len:
++        return min(int(t // 900), 2)
++    return 3 + min(int((t - p1_len) // 900), 2)
+ 
+ 
+ def in_box(x, y):
+-    """Penalty box in StatsBomb coordinates."""
+     return x >= 102 and 18 <= y <= 62
+ 
+ 
++def is_restart(e):
++    ty = e["type"]["name"]
++    if ty == "Pass":
++        return e["pass"].get("type", {}).get("name") in RESTART_PASS
++    if ty == "Shot":
++        return e["shot"].get("type", {}).get("name") in RESTART_SHOT
++    return ty == "Referee Ball-Drop"
++
++
++def inplay_gaps(ev):
++    """
++    In-play time from event gaps. For consecutive on-ball events i, i+1 in the
++    same period, gap = t(i+1) - t(i):
++      * if event i+1 is a restart (throw-in, goal kick, corner, free kick,
++        kick-off, penalty, ball drop) the gap is dead time;
++      * otherwise min(gap, INPLAY_CAP) seconds are in play.
++    The in-play seconds are credited to the possession team of event i, at time
++    t(i). Yields (t, possession_team, seconds).
++    """
++    play = [e for e in ev if e["type"]["name"] not in NON_PLAY]
++    for a, b in zip(play[:-1], play[1:]):
++        if a["period"] != b["period"] or is_restart(b):
++            continue
++        g = min(b["_t"] - a["_t"], INPLAY_CAP)
++        if g > 0:
++            yield a["_t"], a["possession_team"]["name"], g
++
++
++def entry(x0, y0, x1, y1):
++    """(final-third entry, box entry) flags for a move from (x0,y0) to (x1,y1)."""
++    return (x0 < 80 <= x1), (in_box(x1, y1) and not in_box(x0, y0))
++
++
+ # ----------------------------------------------------------------------------
+ # 3. DATA CHECKS
+ # ----------------------------------------------------------------------------
+ def cmd_check(args):
+-    """
+-    Check 1: coverage (matches and teams per league).
+-    Check 2: for a random sample of matches, events load, goals derived from
+-             events equal the final score, and every shot has xG.
+-    """
+     print("== Coverage ==")
+     for lg in LEAGUES:
+         m = load_matches(lg)
+@@ -193,13 +314,13 @@
+         ok = mism = shots = shots_xg = 0
+         n_events = []
+         for m in sample:
+-            ev = get_json(f"{BASE}events/{m['match_id']}.json")
++            ev = load_events(m["match_id"])
+             ok += 1
+             n_events.append(len(ev))
+             h = m["home_team"]["home_team_name"]
+             hg = ag = 0
+             for e in ev:
+-                if e["period"] > 4:   # ignore shootouts
++                if e["period"] > 4:
+                     continue
+                 if is_goal(e):
+                     if e["team"]["name"] == h:
+@@ -218,111 +339,196 @@
+ # ----------------------------------------------------------------------------
+ # 4. BUILD CELLS (team x match x band x game state)
+ # ----------------------------------------------------------------------------
+-def cells_for_match(m):
++def cells_for_match(m, gap_before=GAP_BEFORE, gap_after=GAP_AFTER):
+     """
+-    Return one row per (team, band, state) with:
+-      min      exposure in minutes spent in that band and state
+-      shots, xg, f3 (final-third entries), box (box entries), fouls
+-      press, press_hi (pressures in opponent half, x >= 60)
+-      n_loc, sum_x (events with a location, and sum of their x)  -> territory
+-    Events are assigned to the state at the moment of the event (goals strictly
+-    BEFORE the event); exposure uses the state at the start of each segment.
+-    """
+-    ev = [e for e in get_json(f"{BASE}events/{m['match_id']}.json") if e["period"] <= 2]
+-    p2 = [clock(e) for e in ev if e["period"] == 2]
+-    if not p2:
+-        return []
+-    end2 = max(p2)
++    One row per (team, band, state). Columns (counts unless noted):
++      min              clock minutes in the cell (after dropping goal windows)
++      ip_own, ip_opp   in-play minutes with own / opponent possession; ip_tot = sum
++      poss_own/opp     possessions STARTING in the cell, by possession team
++      shots_op, xg_op  open-play non-penalty shots and xG             (Fix 5)
++      box_op, f3_op    completed-pass + carry entries, open play      (Fix 4)
++      box_sp, f3_sp    the same from corner / free-kick possessions
++      fouls            fouls committed
++      ppda_da          our defensive actions at x >= 48               (Fix 6)
++      ppda_pass        opponent passes in their own 60% (x < 72 their frame)
++      press_a3         our pressures at x >= 80                       (Fix 6)
++      tilt_own/opp     pass attempts starting at x >= 80; tilt_tot = sum (Fix 7)
++      n_def, sum_defx  defensive actions and the sum of their x       (Fix 7)
++      pilot-definition counts for the bridge table: shots_all, xg_all,
++      box_any, f3_any, press, press_hi, n_loc, sum_x
++    State of an event = goals strictly BEFORE it. Exposure uses the state at the
++    segment midpoint (no goal falls inside a segment). Every event, possession
++    start and in-play gap within [goal - gap_before, goal + gap_after) is dropped.
++    """
++    ev, p1_len = match_events(m["match_id"])
++    end = max(e["_t"] for e in ev)
+     teams = [m["home_team"]["home_team_name"], m["away_team"]["away_team_name"]]
+-    goals = sorted((clock(e), e["team"]["name"]) for e in ev if is_goal(e))
++    goals = sorted((e["_t"], e["team"]["name"]) for e in ev if is_goal(e))
++    windows = [(gt - gap_before, gt + gap_after) for gt, _ in goals]
++
++    def dropped(t):
++        return any(lo <= t < hi for lo, hi in windows)
++
++    # possession starts: first on-ball event of each possession id
++    poss_start = {}
++    for e in ev:
++        if e["type"]["name"] in NON_PLAY:
++            continue
++        pid = e["possession"]
++        if pid not in poss_start:
++            poss_start[pid] = (e["_t"], e["possession_team"]["name"])
++    gaps = list(inplay_gaps(ev))
++
+     rows = []
+     for T in teams:
+         opp = teams[1] if T == teams[0] else teams[0]
+-        gl = [(t, who == T) for t, who in goals]  # (time, scored by this team)
++        gl = [(t, who == T) for t, who in goals]
+ 
+         def diff_at(t, strict):
+             f = sum(1 for gt, sc in gl if (gt < t if strict else gt <= t) and sc)
+             a = sum(1 for gt, sc in gl if (gt < t if strict else gt <= t) and not sc)
+             return f - a
+ 
+-        # Segment boundaries: half-time, band edges, and every goal time.
+-        cuts = sorted(set([0, 2700, end2]
+-                          + [b for b in BANDS if 0 < b < end2]
+-                          + [gt for gt, _ in gl if 0 < gt < end2]))
++        def key(t):
++            return band_of(t, p1_len), state_label(diff_at(t, strict=True))
++
+         cell = collections.defaultdict(collections.Counter)
+ 
+-        # (a) exposure: minutes in each (band, state)
++        # (a) clock exposure
++        edges = [900, 1800, p1_len, p1_len + 900, p1_len + 1800]
++        cuts = {0.0, end} | {x for x in edges if 0 < x < end}
++        for gt, _ in gl:
++            cuts |= {x for x in (gt, gt - gap_before, gt + gap_after) if 0 < x < end}
++        cuts = sorted(cuts)
+         for a, b in zip(cuts[:-1], cuts[1:]):
+-            if b <= a:
+-                continue
+-            cell[(band_of(a), state_label(diff_at(a, strict=False)))]["min"] += (b - a) / 60
++            mid = (a + b) / 2
++            if b > a and not dropped(mid):
++                bd = band_of(mid, p1_len)
++                cell[(bd, state_label(diff_at(mid, strict=False)))]["min"] += (b - a) / 60
++
++        # (b) in-play exposure and possessions
++        for t, pt, g in gaps:
++            if not dropped(t):
++                cell[key(t)]["ip_own" if pt == T else "ip_opp"] += g / 60
++        for t, pt in poss_start.values():
++            if not dropped(t):
++                cell[key(t)]["poss_own" if pt == T else "poss_opp"] += 1
+ 
+-        # (b) counts: each of the team's events goes to its (band, state)
++        # (c) event counts
+         for e in ev:
+-            if e["team"]["name"] != T:
++            t = e["_t"]
++            if dropped(t):
+                 continue
+-            t = clock(e)
+-            c = cell[(band_of(t), state_label(diff_at(t, strict=True)))]
+             ty = e["type"]["name"]
+-            if "location" in e:
++            own = e["team"]["name"] == T
++            c = cell[key(t)]
++            loc = e.get("location")
++            sp = e["play_pattern"]["name"] in SET_PIECE_PATTERNS
++
++            if not own:
++                # opponent passes: PPDA denominator and field-tilt denominator
++                if ty == "Pass" and loc:
++                    ptype = e["pass"].get("type", {}).get("name")
++                    if loc[0] < 120 - PPDA_ZONE_X and ptype not in PPDA_PASS_EXCLUDE:
++                        c["ppda_pass"] += 1
++                    if loc[0] >= ATT_THIRD_X and ptype not in TILT_EXCLUDE:
++                        c["tilt_opp"] += 1
++                continue
++
++            if loc:
+                 c["n_loc"] += 1
+-                c["sum_x"] += e["location"][0]
++                c["sum_x"] += loc[0]
++
+             if ty == "Shot":
+-                c["shots"] += 1
+-                c["xg"] += e["shot"].get("statsbomb_xg", 0)
++                xg = e["shot"].get("statsbomb_xg", 0)
++                c["shots_all"] += 1
++                c["xg_all"] += xg
++                if e["shot"]["type"]["name"] == "Open Play" and not sp:
++                    c["shots_op"] += 1
++                    c["xg_op"] += xg
++
+             elif ty == "Pass" and "end_location" in e["pass"]:
+-                (x0, y0), (x1, y1) = e["location"], e["pass"]["end_location"]
+-                if x1 >= 80 and x0 < 80:
+-                    c["f3"] += 1
+-                if in_box(x1, y1) and not in_box(x0, y0):
+-                    c["box"] += 1
++                (x0, y0), (x1, y1) = loc[:2], e["pass"]["end_location"][:2]
++                f3, bx = entry(x0, y0, x1, y1)
++                c["f3_any"] += f3
++                c["box_any"] += bx
++                if "outcome" not in e["pass"]:          # no outcome = completed
++                    sfx = "_sp" if sp else "_op"
++                    c["f3" + sfx] += f3
++                    c["box" + sfx] += bx
++                if x0 >= ATT_THIRD_X and e["pass"].get("type", {}).get("name") not in TILT_EXCLUDE:
++                    c["tilt_own"] += 1
++
+             elif ty == "Carry" and "end_location" in e.get("carry", {}):
+-                (x0, y0), (x1, y1) = e["location"], e["carry"]["end_location"]
+-                if x1 >= 80 and x0 < 80:
+-                    c["f3"] += 1
+-                if in_box(x1, y1) and not in_box(x0, y0):
+-                    c["box"] += 1
+-            elif ty == "Pressure" and "location" in e:
++                (x0, y0), (x1, y1) = loc[:2], e["carry"]["end_location"][:2]
++                f3, bx = entry(x0, y0, x1, y1)
++                c["f3_any"] += f3
++                c["box_any"] += bx
++                sfx = "_sp" if sp else "_op"
++                c["f3" + sfx] += f3
++                c["box" + sfx] += bx
++
++            elif ty == "Pressure" and loc:
+                 c["press"] += 1
+-                if e["location"][0] >= 60:     # pressing in the opponent's half
+-                    c["press_hi"] += 1
++                c["press_hi"] += loc[0] >= 60
++                c["press_a3"] += loc[0] >= ATT_THIRD_X
++
+             elif ty == "Foul Committed":
+                 c["fouls"] += 1
+ 
++            # PPDA defensive actions and line-height actions
++            tackle = ty == "Duel" and e.get("duel", {}).get("type", {}).get("name") == "Tackle"
++            if loc and loc[0] >= PPDA_ZONE_X and (
++                    tackle or ty in ("Interception", "Foul Committed", "Dribbled Past")):
++                c["ppda_da"] += 1
++            if loc and (tackle or ty in DEF_TYPES):
++                c["n_def"] += 1
++                c["sum_defx"] += loc[0]
++
+         for (bd, s), c in cell.items():
+-            if c["min"] > 0:
++            if c["min"] > 0 or c["ip_own"] + c["ip_opp"] > 0:
+                 rows.append(dict(match=m["match_id"], team=T, opp=opp,
+                                  home=int(T == teams[0]), band=bd, state=s, **dict(c)))
+     return rows
+ 
+ 
+-def build_cells(league):
+-    f = CACHE / f"cells_{league.replace(' ', '_')}.pkl"
+-    if f.exists():
+-        return pd.DataFrame(pickle.load(open(f, "rb"))).fillna(0)
+-    t0 = time.time()
+-    rows = stream_map(lambda m: cells_for_match(m), load_matches(league))
+-    pickle.dump(rows, open(f, "wb"))
+-    print(f"built {len(rows)} cells for {league} in {time.time()-t0:.0f}s")
+-    return pd.DataFrame(rows).fillna(0)
++def build_cells(league, gap_before=GAP_BEFORE, gap_after=GAP_AFTER, rebuild=False):
++    tag = f"{league.replace(' ', '_')}_g{gap_before}-{gap_after}_cap{int(INPLAY_CAP)}"
++    f = CACHE / f"cells_v2_{tag}.pkl"
++    if f.exists() and not rebuild:
++        df = pd.DataFrame(pickle.load(open(f, "rb")))
++    else:
++        t0 = time.time()
++        rows = stream_map(lambda m: cells_for_match(m, gap_before, gap_after), load_matches(league))
++        pickle.dump(rows, open(f, "wb"))
++        print(f"built {len(rows)} cells for {league} in {time.time()-t0:.0f}s")
++        df = pd.DataFrame(rows)
++    df = df.fillna(0)
++    for col in ("ip_own", "ip_opp", "tilt_own", "tilt_opp"):
++        if col not in df:
++            df[col] = 0.0
++    df["ip_tot"] = df.ip_own + df.ip_opp
++    df["tilt_tot"] = df.tilt_own + df.tilt_opp
++    return df
+ 
+ 
+ def cmd_cells(args):
+-    df = build_cells(args.league)
+-    tot = df.groupby(["match", "team"])["min"].sum()
+-    print(f"minutes per team-match: mean={tot.mean():.1f} min={tot.min():.1f} max={tot.max():.1f}")
+-    print("minutes by state:", df.groupby("state")["min"].sum().round(0).to_dict())
+-    print("(trail1 minutes must equal lead1 minutes: every minute one team leads, the other trails)")
++    df = build_cells(args.league, args.gap_before, args.gap_after, rebuild=args.rebuild)
++    tm = df.groupby(["match", "team"])[["min", "ip_own", "ip_tot", "poss_own"]].sum()
++    print(f"per team-match (after dropping goal windows): clock min mean={tm['min'].mean():.1f}, "
++          f"in-play min mean={tm.ip_tot.mean():.1f}, own possessions mean={tm.poss_own.mean():.1f}")
++    print("clock minutes by state:", df.groupby("state")["min"].sum().round(0).to_dict())
++    print("in-play minutes by state:", df.groupby("state")["ip_tot"].sum().round(0).to_dict())
++    print("(trail1 must equal lead1 and trail2p lead2p: every minute one team leads, the other trails)")
++    print("in-play share of clock time by state:",
++          (df.groupby("state").ip_tot.sum() / df.groupby("state")["min"].sum()).round(3).to_dict())
+ 
+ 
+ # ----------------------------------------------------------------------------
+-# 5. STATISTICS HELPERS
++# 5. STATISTICS HELPERS AND STRENGTH
+ # ----------------------------------------------------------------------------
+ def holm(pvals):
+-    """
+-    Holm-Bonferroni adjusted p-values (controls family-wise error).
+-    Sort p ascending; adj_k = max_{j<=k} min(1, (m - j + 1) * p_(j)).
+-    """
++    """Holm-Bonferroni adjusted p-values. adj_k = max_{j<=k} min(1, (m-j+1) p_(j))."""
+     p = np.asarray(pvals, float)
+     m = len(p)
+     order = np.argsort(p)
+@@ -334,140 +540,302 @@
+     return adj
+ 
+ 
+-def points_per_game(matches):
+-    """Team strength proxy: PPG = (3*wins + draws) / matches played."""
+-    pts, gp = collections.Counter(), collections.Counter()
++def match_points(hs, as_):
++    return (3 if hs > as_ else 1 if hs == as_ else 0), (3 if as_ > hs else 1 if hs == as_ else 0)
++
++
++def league_table(matches):
++    """End-of-season table from the match file: P, W, D, L, GF, GA, GD, Pts, rank.
++    Ranked by points, then goal difference, then goals scored (Premier League rules)."""
++    t = collections.defaultdict(lambda: collections.Counter())
+     for m in matches:
+         h, a = m["home_team"]["home_team_name"], m["away_team"]["away_team_name"]
+         hs, as_ = m["home_score"], m["away_score"]
+-        pts[h] += 3 if hs > as_ else 1 if hs == as_ else 0
+-        pts[a] += 3 if as_ > hs else 1 if hs == as_ else 0
+-        gp[h] += 1
+-        gp[a] += 1
+-    return {t: pts[t] / gp[t] for t in gp}
++        ph, pa = match_points(hs, as_)
++        for team, gf, ga, p in ((h, hs, as_, ph), (a, as_, hs, pa)):
++            r = t[team]
++            r["P"] += 1; r["GF"] += gf; r["GA"] += ga; r["Pts"] += p
++            r["W"] += p == 3; r["D"] += p == 1; r["L"] += p == 0
++    tab = pd.DataFrame(t).T.fillna(0).astype(int)
++    tab["GD"] = tab.GF - tab.GA
++    tab = tab.sort_values(["Pts", "GD", "GF"], ascending=False)
++    tab["rank"] = range(1, len(tab) + 1)
++    return tab[["P", "W", "D", "L", "GF", "GA", "GD", "Pts", "rank"]]
++
++
++def strength_group(rank, n_teams=20):
++    """Big 6 = ranks 1-6, Small 6 = bottom six, Middle 8 = the rest."""
++    return "Big 6" if rank <= 6 else "Small 6" if rank > n_teams - 6 else "Middle 8"
++
++
++def loo_points(matches, table):
++    """
++    Leave-one-match-out points for each (match_id, team): season points minus the
++    points from that match, rescaled to a full season (x P / (P - 1)) so the
++    numbers stay on the league-points scale.
++    """
++    out = {}
++    for m in matches:
++        h, a = m["home_team"]["home_team_name"], m["away_team"]["away_team_name"]
++        ph, pa = match_points(m["home_score"], m["away_score"])
++        for team, p in ((h, ph), (a, pa)):
++            P = table.loc[team, "P"]
++            out[(m["match_id"], team)] = (table.loc[team, "Pts"] - p) * P / (P - 1)
++    return out
+ 
+ 
+ # ----------------------------------------------------------------------------
+-# 6. MAIN MODELS: aggression metrics by game state
+-# ----------------------------------------------------------------------------
+-# (label, numerator column, denominator column, kind)
+-#   rate  -> numerator / minutes             (reported as % change vs level)
+-#   share -> numerator / another count       (reported as absolute change)
+-#   mean  -> sum_x / located events          (reported as absolute change, pitch units)
+-METRICS = [
+-    ("shots/min", "shots", "min", "rate"),
+-    ("xG/min", "xg", "min", "rate"),
+-    ("box entries/min", "box", "min", "rate"),
+-    ("final-third entries/min", "f3", "min", "rate"),
++# 6. MAIN MODELS
++# ----------------------------------------------------------------------------
++# (label, numerator, denominator, kind)
++#   rate  -> reported as % change vs the level-state rate
++#   share -> absolute change (proportion)
++#   mean  -> absolute change (pitch units)
++PRIMARY = [
++    ("possession share (in-play time)", "ip_own", "ip_tot", "share"),
++    ("OP np shots / own poss", "shots_op", "poss_own", "rate"),
++    ("OP npxG / own poss", "xg_op", "poss_own", "rate"),
++    ("OP box entries / own poss", "box_op", "poss_own", "rate"),
++    ("OP final-third entries / own poss", "f3_op", "poss_own", "rate"),
++    ("fouls / opp poss", "fouls", "poss_opp", "rate"),
++    ("def actions / opp pass, own 60% (1/PPDA)", "ppda_da", "ppda_pass", "rate"),
++    ("att-third pressures / opp poss", "press_a3", "poss_opp", "rate"),
++    ("field tilt", "tilt_own", "tilt_tot", "share"),
++    ("mean x of defensive actions", "sum_defx", "n_def", "mean"),
++]
++SECONDARY = [
++    ("OP np shots / own in-play min", "shots_op", "ip_own", "rate"),
++    ("OP npxG / own in-play min", "xg_op", "ip_own", "rate"),
++    ("OP box entries / own in-play min", "box_op", "ip_own", "rate"),
++    ("OP final-third entries / own in-play min", "f3_op", "ip_own", "rate"),
++    ("fouls / opp in-play min", "fouls", "ip_opp", "rate"),
++    ("set-piece box entries / own poss", "box_sp", "poss_own", "rate"),
++    ("set-piece final-third entries / own poss", "f3_sp", "poss_own", "rate"),
++    ("in-play share of clock time", "ip_tot", "min", "share"),
++]
++# Pilot definitions computed on the v2 clock with goal windows dropped. Isolates
++# what fixes 3 and 8 alone do, before the definition changes.
++BRIDGE = [
++    ("shots/min", "shots_all", "min", "rate"),
++    ("xG/min", "xg_all", "min", "rate"),
++    ("box entries/min", "box_any", "min", "rate"),
++    ("final-third entries/min", "f3_any", "min", "rate"),
+     ("fouls/min", "fouls", "min", "rate"),
+     ("high-press share", "press_hi", "press", "share"),
+     ("mean x of own events (territory)", "sum_x", "n_loc", "mean"),
+ ]
++FAMILIES = {"primary": PRIMARY, "secondary": SECONDARY, "bridge": BRIDGE}
+ 
+-MODEL = "y ~ C({state}, Treatment('level')) + C(band) + C(team) + opp_ppg + home"
+-
+-
+-def prepare(df, matches):
+-    """Attach strength (PPG, opponent PPG, groups) and the 3-state label."""
+-    ppg = points_per_game(matches)
+-    rank = sorted(ppg, key=lambda t: -ppg[t])
+-    group = {t: "Big 6" if t in rank[:6] else "Small 6" if t in rank[-6:] else "Middle 8" for t in rank}
++MODEL = "y ~ C({state}, Treatment('level')) + C(band) + C(team)" + "{strength} + home"
++# strength="none" drops opp_str from every model and reports all teams pooled only
++USE_STRENGTH = True
++GROUPS = ["Big 6", "Middle 8", "Small 6", "ALL"]
++
++
++def prepare(df, matches, strength="table", verbose=True):
++    """
++    Attach strength and the 3-state label.
++      strength="table": end-of-season league points (primary, user's choice).
++      strength="loo":   leave-one-match-out points (robustness; removes the
++                        analysed match from the strength measure).
++      strength="none":  no strength anywhere: no opponent control, no groups, no
++                        interaction (team, band and home only).
++    Groups always come from the final table rank.
++    """
++    tab = league_table(matches)
++    pts = tab.Pts.to_dict()
++    group = {t: strength_group(r, len(tab)) for t, r in tab["rank"].items()}
+     df = df.copy()
+-    df["ppg"] = df.team.map(ppg)
+-    df["opp_ppg"] = df.opp.map(ppg)
++    if strength == "loo":
++        loo = loo_points(matches, tab)
++        df["str"] = [loo[(m, t)] for m, t in zip(df.match, df.team)]
++        df["opp_str"] = [loo[(m, t)] for m, t in zip(df.match, df.opp)]
++    else:
++        df["str"] = df.team.map(pts)
++        df["opp_str"] = df.opp.map(pts)
++    # strength z-score across the TEAMS (not across cells)
++    mu, sd = tab.Pts.mean(), tab.Pts.std()
++    df["strz"] = (df["str"] - mu) / sd
+     df["group"] = df.team.map(group)
+     df["state3"] = df.state.map({"trail1": "trail", "trail2p": "trail", "level": "level",
+                                  "lead1": "lead", "lead2p": "lead"})
+-    print("Strength = points per game")
+-    print("  Top 6:", [(t, round(ppg[t], 2)) for t in rank[:6]])
+-    print("  Bottom 6:", [(t, round(ppg[t], 2)) for t in rank[-6:]])
++    if verbose:
++        print("Strength NOT used in the models (table shown for reference)" if strength == "none"
++              else f"Strength = end-of-season league points ({strength})")
++        print(tab.assign(group=tab["rank"].map(lambda r: strength_group(r, len(tab)))).to_string())
+     return df
+ 
+ 
+ def fit_wls(d, num, den, state_col="state3", extra=""):
+     """
+-    Weighted least squares for one metric.
+-      y      = numerator / denominator for each cell
+-      weight = denominator (so a cell with more minutes counts for more)
+-      fixed effects: team (compare each team with itself), 15-minute band
+-      covariates: opponent strength (opp_ppg), home
+-      errors clustered by match (the two teams in a match are not independent)
++    WLS for one metric: y = num/den per cell, weight = den, team and band fixed
++    effects, opponent strength and home as covariates, errors clustered by match.
+     """
+     d = d[d[den] > 0].copy()
+     d["y"] = d[num] / d[den]
+-    formula = MODEL.format(state=state_col) + extra
++    formula = MODEL.format(state=state_col, strength=" + opp_str" if USE_STRENGTH else "") + extra
+     r = smf.wls(formula, data=d, weights=d[den]).fit(cov_type="cluster",
+                                                      cov_kwds={"groups": d["match"]})
+     return r, d
+ 
+ 
+-def cmd_models(args):
+-    df = prepare(build_cells(args.league), load_matches(args.league))
++def level_base(d, num, den, col="state3"):
++    lv = d[d[col] == "level"]
++    return lv[num].sum() / lv[den].sum()
++
+ 
+-    # ---- (A) State effect, by strength group. trail / lead vs level ----
++def run_models(df, families=("primary", "secondary", "bridge")):
+     out = []
+-    for g in ["Big 6", "Middle 8", "Small 6", "ALL"]:
+-        d = df if g == "ALL" else df[df.group == g]
+-        for name, num, den, kind in METRICS:
+-            r, dd = fit_wls(d, num, den)
+-            lv = dd[dd.state3 == "level"]
+-            base = lv[num].sum() / lv[den].sum()          # level-state average (weighted)
+-            for s in ("trail", "lead"):
+-                k = f"C(state3, Treatment('level'))[T.{s}]"
+-                b, se, p = r.params[k], r.bse[k], r.pvalues[k]
+-                out.append(dict(group=g, metric=name, state=s, base=base, coef=b,
+-                                lo=b - 1.96 * se, hi=b + 1.96 * se, p=p, kind=kind))
++    groups = GROUPS if USE_STRENGTH else ["ALL"]
++    for fam in families:
++        for g in groups:
++            d = df if g == "ALL" else df[df.group == g]
++            for name, num, den, kind in FAMILIES[fam]:
++                r, dd = fit_wls(d, num, den)
++                base = level_base(dd, num, den)
++                for s in ("trail", "lead"):
++                    k = f"C(state3, Treatment('level'))[T.{s}]"
++                    b, se, p = r.params[k], r.bse[k], r.pvalues[k]
++                    out.append(dict(family=fam, group=g, metric=name, state=s, base=base,
++                                    coef=b, se=se, p=p, kind=kind, n_cells=len(dd)))
+     res = pd.DataFrame(out)
+     res["holm"] = np.nan
+-    # Holm correction across the 7 metrics, separately for each group and state
+-    for (g, s), sub in res.groupby(["group", "state"]):
++    for _, sub in res.groupby(["family", "group", "state"]):
+         res.loc[sub.index, "holm"] = holm(sub.p.values)
++    sc = np.where(res.kind == "rate", 100 / res.base, 1.0)
++    res["effect"] = res.coef * sc
++    res["lo"] = (res.coef - 1.96 * res.se) * sc
++    res["hi"] = (res.coef + 1.96 * res.se) * sc
++    return res
+ 
+-    for s in ("trail", "lead"):
+-        print(f"\n##### {s.upper()} vs LEVEL (within team, band, opponent strength, home controlled)")
+-        for g in ["Big 6", "Middle 8", "Small 6", "ALL"]:
+-            print(f"-- {g}")
+-            for _, r in res[(res.group == g) & (res.state == s)].iterrows():
+-                if r.kind == "rate":   # express as % change relative to the level-state rate
+-                    val = f"{100*r.coef/r.base:+6.1f}% [{100*r.lo/r.base:+6.1f},{100*r.hi/r.base:+6.1f}]"
+-                else:
+-                    val = f"{r.coef:+7.3f} [{r.lo:+7.3f},{r.hi:+7.3f}]"
+-                print(f"   {r.metric:34s} {val}  p={r.p:.3f} holm={r.holm:.3f}")
+ 
+-    # ---- (B) Does the state effect depend on team strength? ----
+-    # state x strength interaction. Strength is z-scored across cells (as run in the
+-    # project; z-scoring across teams instead would change numbers only slightly).
+-    df["ppgz"] = (df.ppg - df.ppg.mean()) / df.ppg.std()
+-    print("\n#### State x strength interaction (change in state effect per +1 SD of team strength)")
+-    for name, num, den, kind in METRICS:
++def fmt_effect(r):
++    if r.kind == "rate":
++        return f"{r.effect:+6.1f}% [{r.lo:+6.1f},{r.hi:+6.1f}]"
++    if r.kind == "share":
++        return f"{100*r.effect:+6.2f}pp [{100*r.lo:+6.2f},{100*r.hi:+6.2f}]"
++    return f"{r.effect:+6.2f}  [{r.lo:+6.2f},{r.hi:+6.2f}]"
++
++
++def cmd_models(args):
++    global USE_STRENGTH
++    USE_STRENGTH = args.strength != "none"
++    matches = load_matches(args.league)
++    df = prepare(build_cells(args.league, args.gap_before, args.gap_after), matches, args.strength)
++    res = run_models(df)
++    tag = f"{args.league.replace(' ', '_')}_{args.strength}"
++    res.to_csv(RESULTS / f"models_{tag}.csv", index=False)
++
++    for fam in FAMILIES:
++        for s in ("trail", "lead"):
++            ctrl = "opponent strength, home" if USE_STRENGTH else "home; NO strength"
++            print(f"\n##### [{fam}] {s.upper()} vs LEVEL  (team FE, band FE, {ctrl})")
++            for g in (GROUPS if USE_STRENGTH else ["ALL"]):
++                print(f"-- {g}")
++                for _, r in res[(res.family == fam) & (res.group == g) & (res.state == s)].iterrows():
++                    print(f"   {r.metric:42s} {fmt_effect(r)}  p={r.p:.3f} holm={r.holm:.3f}")
++
++    # PPDA on its usual scale, for readability (level baseline and implied values)
++    for _, r in res[(res.family == "primary") & (res.group == "ALL")
++                    & res.metric.str.contains("PPDA")].iterrows():
++        print(f"\nPPDA at level = {1/r.base:.2f}; implied PPDA when {r.state} = {1/(r.base + r.coef):.2f}")
++
++    # ---- State x strength interaction (per +1 SD of league points) ----
++    if not USE_STRENGTH:
++        print("\n(strength=none: interaction model skipped)")
++    else:
++        print("\n#### State x strength interaction (change in state effect per +1 SD of league points)")
++    inter = []
++    for name, num, den, kind in (PRIMARY if USE_STRENGTH else []):
+         d = df[df[den] > 0].copy()
+         d["y"] = d[num] / d[den]
+-        f = "y ~ C(state3, Treatment('level'))*ppgz + C(band) + C(team) + opp_ppg + home"
++        f = "y ~ C(state3, Treatment('level'))*strz + C(band) + C(team) + opp_str + home"
+         r = smf.wls(f, data=d, weights=d[den]).fit(cov_type="cluster", cov_kwds={"groups": d["match"]})
+-        lv = d[d.state3 == "level"]
+-        base = lv[num].sum() / lv[den].sum()
+-        line = f"{name:34s}"
++        base = level_base(d, num, den)
++        line = f"{name:42s}"
+         for s in ("trail", "lead"):
+-            k = f"C(state3, Treatment('level'))[T.{s}]:ppgz"
+-            sc = 100 / base if kind == "rate" else 1
+-            line += f" | {s}: {r.params[k]*sc:+7.2f}{'%' if kind=='rate' else ''} (p={r.pvalues[k]:.3f})"
++            k = f"C(state3, Treatment('level'))[T.{s}]:strz"
++            sc = 100 / base if kind == "rate" else (100 if kind == "share" else 1)
++            unit = "%" if kind == "rate" else "pp" if kind == "share" else ""
++            line += f" | {s}: {r.params[k]*sc:+7.2f}{unit} (p={r.pvalues[k]:.3f})"
++            inter.append(dict(metric=name, state=s, effect=r.params[k] * sc, p=r.pvalues[k]))
+         print(line)
++    if inter:
++        pd.DataFrame(inter).to_csv(RESULTS / f"interaction_{tag}.csv", index=False)
+ 
+-    # ---- (C) Dose-response: down one vs down two-plus ----
++    # ---- Dose-response: down one vs down two-plus ----
+     print("\n#### Dose-response: trail1 vs trail2p (vs level), all teams")
+-    for name, num, den, kind in METRICS:
++    for name, num, den, kind in PRIMARY:
+         r, dd = fit_wls(df, num, den, state_col="state")
+-        lv = dd[dd.state == "level"]
+-        base = lv[num].sum() / lv[den].sum()
+-        line = f"{name:34s}"
++        base = level_base(dd, num, den, col="state")
++        line = f"{name:42s}"
+         for s in ("trail1", "trail2p"):
+             k = f"C(state, Treatment('level'))[T.{s}]"
+-            sc = 100 / base if kind == "rate" else 1
+-            line += f" | {s}: {r.params[k]*sc:+7.2f}{'%' if kind=='rate' else ''} (p={r.pvalues[k]:.3f})"
++            sc = 100 / base if kind == "rate" else (100 if kind == "share" else 1)
++            unit = "%" if kind == "rate" else "pp" if kind == "share" else ""
++            line += f" | {s}: {r.params[k]*sc:+7.2f}{unit} (p={r.pvalues[k]:.3f})"
+         print(line)
+ 
+ 
+ # ----------------------------------------------------------------------------
++# 6b. BEFORE/AFTER COMPARISON TABLE (pilot vs v2)
++# ----------------------------------------------------------------------------
++# Pilot effects, all 20 Premier League teams (project notes, section 6).
++PILOT = {
++    ("shots/min", "trail"): "+7.0%", ("shots/min", "lead"): "-20.0%",
++    ("xG/min", "trail"): "+10.6%", ("xG/min", "lead"): "-3.1%",
++    ("box entries/min", "trail"): "+16.6%", ("box entries/min", "lead"): "-30.3%",
++    ("final-third entries/min", "trail"): "+6.7%", ("final-third entries/min", "lead"): "-12.8%",
++    ("fouls/min", "trail"): "-8.0%", ("fouls/min", "lead"): "+1.6%",
++    ("high-press share", "trail"): "+4.3pp", ("high-press share", "lead"): "-2.1pp",
++    ("mean x of own events (territory)", "trail"): "+1.6", ("mean x of own events (territory)", "lead"): "-2.5",
++}
++# pilot metric -> v2 replacement(s)
++PAIRS = [
++    ("shots/min", ["OP np shots / own poss", "OP np shots / own in-play min"]),
++    ("xG/min", ["OP npxG / own poss", "OP npxG / own in-play min"]),
++    ("box entries/min", ["OP box entries / own poss", "OP box entries / own in-play min"]),
++    ("final-third entries/min", ["OP final-third entries / own poss", "OP final-third entries / own in-play min"]),
++    ("fouls/min", ["fouls / opp poss", "fouls / opp in-play min"]),
++    ("high-press share", ["def actions / opp pass, own 60% (1/PPDA)", "att-third pressures / opp poss"]),
++    ("mean x of own events (territory)", ["field tilt", "mean x of defensive actions"]),
++    (None, ["possession share (in-play time)"]),
++]
++
++
++def short(r):
++    stars = "**" if r.holm < 0.05 else ""
++    if r.kind == "rate":
++        v = f"{r.effect:+.1f}%"
++    elif r.kind == "share":
++        v = f"{100*r.effect:+.1f}pp"
++    else:
++        v = f"{r.effect:+.2f}"
++    return f"{stars}{v}{stars} (Holm {r.holm:.3f})"
++
++
++def cmd_compare(args):
++    res = pd.read_csv(RESULTS / f"models_{args.league.replace(' ', '_')}_{args.strength}.csv")
++    res = res[res.group == "ALL"]
++    get = lambda fam, met, s: res[(res.family == fam) & (res.metric == met) & (res.state == s)].iloc[0]
++    lines = ["| Pilot metric | State | Pilot | Pilot def., v2 clock + goal windows dropped "
++             "| v2 metric | v2 effect |", "|---|---|---|---|---|---|"]
++    for old, news in PAIRS:
++        for s in ("trail", "lead"):
++            for i, new in enumerate(news):
++                fam = "primary" if any(new == p[0] for p in PRIMARY) else "secondary"
++                r = get(fam, new, s)
++                if old and i == 0:
++                    lines.append(f"| {old} | {s} | {PILOT[(old, s)]} | {short(get('bridge', old, s))} "
++                                 f"| {new} | {short(r)} |")
++                else:
++                    lines.append(f"| {'' if old else '(new)'} | {s} | | | {new} | {short(r)} |")
++    txt = "\n".join(lines)
++    print(txt)
++    (RESULTS / f"compare_{args.league.replace(' ', '_')}_{args.strength}.md").write_text(txt + "\n")
++
++
++# ----------------------------------------------------------------------------
+ # 7. BEFORE / AFTER A GOAL, WITH A MATCHED PLACEBO BASELINE
+ # ----------------------------------------------------------------------------
+ def entries_for_match(m):
+@@ -475,11 +843,11 @@
+     Compact per team-match record for window analysis:
+       goals (time, scored-by-this-team), passes (t, length, high, fwd, possession),
+       pressures (t), defensive actions (t, x), opponent passes (t).
+-    Clock is UNclamped here (as in the runs we reported).
++    Uses the elapsed clock of match_events (Fix 3).
+     """
+-    ev = [e for e in get_json(f"{BASE}events/{m['match_id']}.json") if e["period"] <= 2]
+-    tm = lambda e: e["minute"] * 60 + e["second"]
+-    end = max(tm(e) for e in ev)
++    ev, _ = match_events(m["match_id"])
++    tm = lambda e: e["_t"]          # Fix 3: same elapsed clock as the cells
++    end = int(max(tm(e) for e in ev))
+     teams = [m["home_team"]["home_team_name"], m["away_team"]["away_team_name"]]
+     allgoals = sorted((tm(e), e["team"]["name"]) for e in ev if is_goal(e))
+     out = []
+@@ -506,7 +874,7 @@
+ 
+ 
+ def build_entries(league):
+-    f = CACHE / f"entries_{league.replace(' ', '_')}.pkl"
++    f = CACHE / f"entries_v2_{league.replace(' ', '_')}.pkl"
+     if f.exists():
+         return pickle.load(open(f, "rb"))
+     M = stream_map(lambda m: entries_for_match(m), load_matches(league))
+@@ -661,17 +1029,17 @@
+     game state at the block midpoint (trail1 / level / lead1; other states dropped).
+     Per block we store sums so features can be pooled as ratios of sums.
+     """
+-    ev = [e for e in get_json(f"{BASE}events/{m['match_id']}.json") if e["period"] <= 2]
+-    tm = lambda e: e["minute"] * 60 + e["second"]
++    ev, _ = match_events(m["match_id"])
++    tm = lambda e: e["_t"]          # Fix 3: same elapsed clock as the cells
+     goals = sorted((tm(e), e["team"]["name"]) for e in ev if is_goal(e))
+-    end = max(tm(e) for e in ev)
++    end = int(max(tm(e) for e in ev))
+ 
+     def st(t):
+         d = sum(1 for g in goals if g[0] <= t and g[1] == T) - sum(1 for g in goals if g[0] <= t and g[1] != T)
+         return "trail1" if d == -1 else "level" if d == 0 else "lead1" if d == 1 else "other"
+ 
+     blocks = []
+-    for i in range(end // B + 1):
++    for i in range(int(end // B) + 1):
+         s, e_ = i * B, min((i + 1) * B, end)
+         if e_ - s < 120:            # drop very short end-of-match blocks
+             continue
+@@ -770,8 +1138,16 @@
+     p = sub.add_parser("check"); p.add_argument("--sample", type=int, default=10)
+     p.set_defaults(fn=cmd_check)
+ 
+-    for name, fn in (("cells", cmd_cells), ("models", cmd_models)):
++    for name, fn in (("cells", cmd_cells), ("models", cmd_models), ("compare", cmd_compare)):
+         p = sub.add_parser(name); p.add_argument("--league", default="Premier League", choices=LEAGUES)
++        p.add_argument("--gap-before", type=int, default=GAP_BEFORE,
++                       help="seconds dropped before each goal (Fix 8)")
++        p.add_argument("--gap-after", type=int, default=GAP_AFTER,
++                       help="seconds dropped after each goal (Fix 8)")
++        p.add_argument("--strength", default="table", choices=["table", "loo", "none"],
++                       help="table = end-of-season points (primary); loo = leave-one-match-out; "
++                            "none = no strength control, all teams pooled")
++        p.add_argument("--rebuild", action="store_true", help="rebuild cached cells")
+         p.set_defaults(fn=fn)
+ 
+     p = sub.add_parser("beforeafter"); p.add_argument("--league", default="Premier League", choices=LEAGUES)
